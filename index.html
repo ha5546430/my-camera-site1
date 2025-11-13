@@ -1,0 +1,80 @@
+# my-camera-site1
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>ارسال عکس با اجازه</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    body { font-family: sans-serif; text-align:center; background:#0f1724; color:#e6eef8; padding:20px; }
+    video, canvas { width:320px; max-width:90%; border-radius:8px; border:2px solid #233044; }
+    button { padding:10px 16px; margin-top:12px; font-size:16px; border-radius:8px; cursor:pointer; }
+    #status { margin-top:12px; color:#cfe; }
+  </style>
+</head>
+<body>
+  <h2>برای ارسال عکس اجازهٔ دسترسی به دوربین بده</h2>
+  <video id="video" autoplay playsinline></video>
+  <div>
+    <button id="snap">گرفتن عکس و ارسال</button>
+  </div>
+  <p id="status"></p>
+
+  <script>
+    // === حتما آدرس سرور خودت را اینجا بگذار ===
+    const UPLOAD_URL = "https://32.188.15.33:8080/upload";
+
+    const video = document.getElementById('video');
+    const snapBtn = document.getElementById('snap');
+    const status = document.getElementById('status');
+
+    async function startCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+        status.innerText = "دوربین فعال است. برای گرفتن عکس دکمه را بزنید.";
+      } catch (err) {
+        status.innerText = "دسترسی به دوربین داده نشده یا خطا: " + err.message;
+      }
+    }
+
+    function captureImage() {
+      const canvas = document.createElement('canvas');
+      const w = video.videoWidth || 640;
+      const h = video.videoHeight || 480;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, w, h);
+      return canvas.toDataURL('image/jpeg', 0.8);
+    }
+
+    async function sendImage(dataUrl) {
+      try {
+        status.innerText = "در حال ارسال عکس...";
+        const resp = await fetch(UPLOAD_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image: dataUrl })
+        });
+        const j = await resp.json();
+        if (resp.ok) {
+          status.innerText = "عکس با موفقیت ارسال شد ✅";
+        } else {
+          status.innerText = "خطا در ارسال: " + (j.message || resp.status);
+        }
+      } catch (e) {
+        status.innerText = "خطا در ارتباط با سرور: " + e.message;
+      }
+    }
+
+    snapBtn.addEventListener('click', async () => {
+      const img = captureImage();
+      await sendImage(img);
+    });
+
+    // شروع دوربین
+    startCamera();
+  </script>
+</body>
+</html>

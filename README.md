@@ -1,1 +1,0 @@
-# my-camera-site1
